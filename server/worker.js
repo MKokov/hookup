@@ -4,8 +4,8 @@
 const LIMIT = 3000, KEEP = 2000;
 const RESERVED = ['Кошка', 'Голубь', 'Сосед сверху', 'Дрон', 'Воздушный шар', 'Облако', 'Самолёт', 'Метеозонд', 'Спутник', 'Луна', 'Ты'];
 const LOOK = { a: 'а', b: 'в', c: 'с', e: 'е', h: 'н', k: 'к', m: 'м', o: 'о', p: 'р', t: 'т', x: 'х', y: 'у', 'ё': 'е', '0': 'о', '3': 'з' };
-export const clean = s => String(s ?? '').normalize('NFKC').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim();
-export const keyOf = s => [...clean(s).toLowerCase().replace(/[\s._-]/g, '')].map(c => LOOK[c] ?? c).join('');
+const clean = s => String(s ?? '').normalize('NFKC').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim();
+const keyOf = s => [...clean(s).toLowerCase().replace(/[\s._-]/g, '')].map(c => LOOK[c] ?? c).join('');
 const mskDay = () => Math.floor((Date.now() + 108e5) / 864e5);
 const b64 = s => { let r = ""; for (const v of new TextEncoder().encode(s)) r += String.fromCharCode(v); return btoa(r) };
 const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
