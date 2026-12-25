@@ -23,6 +23,7 @@ canvas{display:block;width:100%;height:100%}
 #hud{position:absolute;inset:10px 14px auto;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 #hud>div{background:var(--paper);border-radius:14px;padding:6px 14px;font-weight:700}
 #m{font:800 28px/1.15 Unbounded,Rubik,system-ui,sans-serif}
+#who{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c81e12}#who:empty{display:none}
 button{font:700 16px/1 Rubik,system-ui,sans-serif;color:var(--ink);border:0;border-radius:14px;min-height:46px;cursor:pointer;background:var(--paper)}
 button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 #say{position:absolute;top:26%;left:0;right:0;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
@@ -56,7 +57,7 @@ form .err{grid-column:1/-1;color:#c81e12;font-weight:700;font-size:15px;min-heig
 <body>
 <div id="app">
   <canvas id="cv" aria-label="Игровое поле: тапни, чтобы прыгнуть с крюка"></canvas>
-  <div id="hud"><div><div id="m">0 м</div><div id="rec">Рекорда пока нет</div></div>
+  <div id="hud"><div><div id="m">0 м</div><div id="rec">Рекорда пока нет</div><div id="who"></div></div>
     <div class="btns"><button id="mus" aria-label="Музыка"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V5.5l10-2v12"/><ellipse cx="6.5" cy="17.5" rx="2.6" ry="2.2" fill="currentColor"/><ellipse cx="16.5" cy="15.5" rx="2.6" ry="2.2" fill="currentColor"/><path id="noMus" d="M3 3l18 18" stroke="#ff4b3e" stroke-width="3"/></svg></button><button id="snd" aria-label="Звук"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path id="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path id="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div></div>
   <div id="say" role="status"><span></span></div>
   <div class="veil" id="end" hidden><div class="sheet" role="dialog" aria-labelledby="eT"><h2 id="eT"></h2><div id="eM"></div><p id="eP"></p>
@@ -108,7 +109,7 @@ function table(k){
 }
 const busyName=n=>{const k=keyOf(n);return BOTS.some(b=>keyOf(b[0])===k)||k===keyOf('Ты')||(keyOf(nick)!==k&&(cloud?.all??[]).concat(cloud?.today??[]).some(e=>keyOf(e.n)===k))};
 async function call(body){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
-  try{const q=await fetch(API,{method:body?'POST':'GET',body:body&&JSON.stringify(body),signal:c.signal}),j=await q.json();if(q.ok){cloud=j;save('cloud',j);off=false}return q.status}catch{off=true;return 0}finally{clearTimeout(t)}}
+  try{const q=await fetch(API,{method:body?'POST':'GET',body:body&&JSON.stringify(body),signal:c.signal}),j=await q.json();if(q.ok){cloud=j;save('cloud',j);off=false;if(maxY<9)rivals=table('all').filter(e=>!e.me).reverse();hud()}return q.status}catch{off=true;return 0}finally{clearTimeout(t)}}
 const push=n=>API?call({id:pid,name:n,best,today:dayBest()}):Promise.resolve(200);
 for(const[f,i]of[['f1','n1'],['f2','n2']])$(f).onsubmit=async e=>{
   e.preventDefault();const n=clean($(i).value),er=$(f).querySelector('.err'),b=$(f).querySelector('button');er.textContent='';
@@ -188,7 +189,7 @@ let clash=false;
 function nameForm(m,old){$('f1').querySelector('.err').textContent=clash?'Это имя уже занял другой игрок, впиши новое':'';$('f1').hidden=!nick&&!best;$('n1').value=nick;$('f1L').textContent=nick?`${m>old?'Рекорд записан':'Ты в таблице'}: ${nick}, ${place_()} место`:'Добавить себя в таблицу';$('f1').querySelector('button').textContent=nick?'Сменить имя':'Добавить';}
 function die(){
   state='dead';wait=.55;puff(me.x,water+6,22,'#bfe6ff');sfx(8);navigator.vibrate?.([40,40,60]);
-  const m=metres(maxY),old=best;if(m>best){best=m;save('best',best)}if(m>dayBest())save('day',{d:day(),v:m});if(nick&&m)push(nick).then(q=>{if(q===409){nick='';save('nick','');clash=true;if(!$('end').hidden)nameForm(m,old)}else if(!$('end').hidden)nameForm(m,old)});music(null)
+  const m=metres(maxY),old=best;if(m>best){best=m;save('best',best)}if(m>dayBest())save('day',{d:day(),v:m});if(API&&!(nick&&m))call();if(nick&&m)push(nick).then(q=>{if(q===409){nick='';save('nick','');clash=true;if(!$('end').hidden)nameForm(m,old)}else if(!$('end').hidden)nameForm(m,old)});music(null)
   setTimeout(()=>{if(state!=='dead')return;$('eT').textContent=m>old&&old?'Новый рекорд!':'Унесло водой';$('eM').textContent=m+' м';
     $('eP').textContent=m>old?(old?`Выше прошлого на ${m-old} м`:'Это твой первый рекорд'):m===old?'Ровно твой рекорд':`До рекорда не хватило ${old-m} м`;nameForm(m,old);$('end').hidden=false},600);
 }
@@ -220,7 +221,11 @@ function puff(x,y,n,c){if(calm)return;for(let i=0;i<n;i++)fx.push({x,y,vx:(Math.
 
 /* ===== интерфейс и звук ===== */
 let st;function say(s){$('say').firstChild.textContent=s;$('say').classList.add('on');clearTimeout(st);st=setTimeout(()=>$('say').classList.remove('on'),1200)}
-function hud(){$('m').textContent=metres(maxY)+' м';$('rec').textContent=best?(metres(maxY)>best?'Это рекорд':`Рекорд ${best} м`):'Рекорда пока нет'}
+/* рекорд = первый среди живых игроков, соперники от игры не считаются */
+function leader(){const a=table('all').filter(e=>!e.bot);return a[0]??(best?{n:'',s:best,me:true}:null)}
+function hud(){const m=metres(maxY),l=leader();$('m').textContent=m+' м';
+  if(l&&m>l.s){$('rec').textContent='Ты выше всех!';$('who').textContent=nick;return}
+  $('rec').textContent=l?`Рекорд ${l.s} м`:'Рекорда пока нет';$('who').textContent=l?l.n:''}
 let ac,out,mOut,FX=[],SONG={},playing={},want=null,musOff=load('musOff',false);
 function unlock(){ // браузер разрешает звук только после касания, поэтому пробуем на каждом
   try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=1.5;out.connect(c).connect(ac.destination);
@@ -304,9 +309,9 @@ function draw(){
   if(cam>2200){g.globalAlpha=Math.min(1,(cam-2200)/900);g.fillStyle='#fff';for(let i=0;i<60;i++){const s=((noise(i)*900+cam*.12)%(VH+20)+VH+20)%(VH+20)-10;g.fillRect(noise(i+200)*W,s,1.5+noise(i+7)*2,1.5+noise(i+7)*2)}g.globalAlpha=1}
   /* метры */
   g.font='700 14px Rubik,system-ui,sans-serif';g.textAlign='right';for(let m=Math.max(0,Math.floor((top_-VH)/PX/10)*10);m*PX+8<top_;m+=10){const s=Y(m*PX+8);g.fillStyle='#ffffff80';g.fillRect(W-(m%50?10:22),s,30,2);if(m%50===0&&m)g.fillText(m,W-26,s+5)}
-  if(best){const s=Y(best*PX+8);if(s>-20&&s<VH){g.strokeStyle='#ffd02e';g.lineWidth=3;g.setLineDash([10,8]);g.beginPath();g.moveTo(0,s);g.lineTo(W,s);g.stroke();g.setLineDash([]);g.textAlign='left';g.fillStyle='#1b1436';g.beginPath();g.roundRect(8,s-26,82,21,7);g.fill();g.fillStyle='#ffd02e';g.fillText('Рекорд',19,s-11)}}
+  if(best){const s=Y(best*PX+8);if(s>-20&&s<VH){g.strokeStyle='#ffd02e';g.lineWidth=3;g.setLineDash([10,8]);g.beginPath();g.moveTo(0,s);g.lineTo(W,s);g.stroke();g.setLineDash([]);g.textAlign='left';g.fillStyle='#1b1436';g.beginPath();g.roundRect(8,s-26,g.measureText('Твой рекорд').width+18,21,7);g.fill();g.fillStyle='#ffd02e';g.fillText('Твой рекорд',17,s-11)}}
   if(Y(NET)<VH+20){const n=Y(NET);g.strokeStyle='#1b1436';g.lineWidth=5;g.lineCap='round';g.beginPath();for(const x of[70,W-70]){g.moveTo(x,n);g.lineTo(x,n+60)}g.stroke();g.fillStyle='#ff4b3e';g.beginPath();g.roundRect(56,n-6,W-112,14,7);g.fill();g.fillStyle='#fffdf4';for(let x=80;x<W-80;x+=40)g.fillRect(x,n-6,20,14)}
-  for(const e of rivals){const q=Y(e.s*PX+8);if(q<-20)break;if(q>VH+20||Math.abs(e.s-best)*PX<26)continue;g.strokeStyle='#ffffff8c';g.lineWidth=2;g.setLineDash([4,8]);g.beginPath();g.moveTo(0,q);g.lineTo(W,q);g.stroke();g.setLineDash([]);g.textAlign='left';const w=g.measureText(e.n).width;g.fillStyle='#1b1436a6';g.beginPath();g.roundRect(8,q-24,w+18,20,7);g.fill();g.fillStyle='#fff';g.fillText(e.n,17,q-9)}
+  const ld=leader();for(const e of rivals){const top1=ld&&!ld.me&&!e.bot&&e.n===ld.n,q=Y(e.s*PX+8);if(q<-20)break;if(q>VH+20||!top1&&Math.abs(e.s-best)*PX<26)continue;g.strokeStyle=top1?'#ff4b3e':'#ffffff8c';g.lineWidth=top1?3:2;g.setLineDash([4,8]);g.beginPath();g.moveTo(0,q);g.lineTo(W,q);g.stroke();g.setLineDash([]);const t=top1?'Рекорд: '+e.n:e.n,w=g.measureText(t).width,x=top1?W-w-66:8;g.textAlign='left';g.fillStyle=top1?'#ff4b3e':'#1b1436a6';g.beginPath();g.roundRect(x,q-24,w+18,20,7);g.fill();g.fillStyle='#fff';g.fillText(t,x+9,q-9)}
   /* крюки */
   for(const h of hooks){const s=Y(h.y);if(h.dead||s<-60||s>VH+60)continue;const sh=h.k===2&&h===on?Math.sin(time*60)*h.hold*1.3:0,x=h.x+sh,col=h.k===3?'#ffd02e':h.k===2?'#c98f5a':h.k===1?'#ff4b3e':'#fffdf4';
     if(h.k===1){g.strokeStyle='#1b143640';g.lineWidth=4;g.lineCap='round';const r=Math.min(38,h.x0-50,W-50-h.x0);g.beginPath();g.moveTo(h.x0-r,s-13);g.lineTo(h.x0+r,s-13);g.stroke()}
@@ -316,7 +321,7 @@ function draw(){
     if(h.k===3){const b=s-27+Math.sin(time*4)*2;g.strokeStyle='#1b1436';g.lineWidth=2;g.beginPath();g.moveTo(x,b);g.lineTo(x,b+8);g.stroke();brolly(x,b,14)}
     if(h.k===2){g.strokeStyle='#1b1436';g.lineWidth=1.6;g.beginPath();g.moveTo(x+4,s-2);g.lineTo(x+9,s+2);g.lineTo(x+5,s+5);g.stroke()}}
   if(pot&&state==='play'){
-    if(pot.warn>0){const b=Math.sin(time*22)>-.3,y=92+Math.sin(time*11)*4;if(b){g.fillStyle='#ff4b3e';g.strokeStyle='#fffdf4';g.lineWidth=4;g.lineJoin='round';g.beginPath();g.moveTo(pot.x-7,y-22);g.lineTo(pot.x+7,y-22);g.lineTo(pot.x+7,y-4);g.lineTo(pot.x+17,y-4);g.lineTo(pot.x,y+15);g.lineTo(pot.x-17,y-4);g.lineTo(pot.x-7,y-4);g.closePath();g.stroke();g.fill()}
+    if(pot.warn>0){const b=Math.sin(time*22)>-.3,y=114+Math.sin(time*11)*4;if(b){g.fillStyle='#ff4b3e';g.strokeStyle='#fffdf4';g.lineWidth=4;g.lineJoin='round';g.beginPath();g.moveTo(pot.x-7,y-22);g.lineTo(pot.x+7,y-22);g.lineTo(pot.x+7,y-4);g.lineTo(pot.x+17,y-4);g.lineTo(pot.x,y+15);g.lineTo(pot.x-17,y-4);g.lineTo(pot.x-7,y-4);g.closePath();g.stroke();g.fill()}
       g.fillStyle='#ff4b3e1f';g.fillRect(pot.x-13,0,26,VH)}
     else thing(pot.x,Y(pot.y),pot.rot,pot.skin)}
   /* подсказка полёта */
