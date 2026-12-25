@@ -46,11 +46,13 @@ form .ok{width:100%;background:var(--ink);color:#fff}form button:disabled{opacit
 form .swap{width:100%;background:#e6e2f3}
 form .err{color:#c81e12;font-weight:700;font-size:15px;margin-top:6px}form .err:empty{display:none}
 #lb{grid-template-rows:minmax(0,1fr)}#lb .sheet{align-self:center;display:flex;flex-direction:column;max-height:100%}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 10px}.tabs button{background:#e6e2f3}.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 10px}#tW[hidden]+#tA{grid-column:span 2}#lN{font-size:15px;margin:0 0 8px;font-weight:700}#lN:empty{display:none}#prize{background:var(--sun);margin:0 0 8px;flex:none}
+.sheet input{font:700 18px Rubik,system-ui,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:14px;min-height:54px;padding:6px 12px;width:100%;margin-bottom:8px;text-align:center;user-select:text;-webkit-user-select:text;touch-action:auto}.sheet input:focus-visible{outline:3px solid var(--sun)}
+.tabs button{font-size:15px;padding:0 4px;background:#e6e2f3}.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
 #rows{list-style:none;margin:0;padding:0;display:grid;gap:4px;align-content:start;overflow-y:auto;flex:1;min-height:110px;overscroll-behavior:contain;touch-action:pan-y;text-align:left}
 #rows li{display:grid;grid-template-columns:32px 1fr auto;gap:8px;align-items:center;min-height:38px;padding:3px 12px 3px 6px;border-radius:11px;background:#f1eefa;font-weight:700}
 #rows li.me{background:var(--sun)}#rows b{text-align:center}#rows span{line-height:1.2;overflow-wrap:anywhere}
-#rows small{font-weight:500;font-size:13px}#lb .go{margin-top:10px}
+#rows small{white-space:nowrap;font-weight:500;font-size:13px}#lb .go{margin-top:10px}
 .btns{display:flex;gap:8px;pointer-events:auto}.btns button{width:46px;display:grid;place-items:center;padding:0}
 #hud .btns{background:none;padding:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -66,8 +68,12 @@ form .err{color:#c81e12;font-weight:700;font-size:15px;margin-top:6px}form .err:
     <button class="go" id="go">Ещё раз</button>
     <form id="f1"><div class="lab"></div><button type="button" class="swap">Сменить ник</button><div class="dice"><output aria-live="polite"></output><button type="button" aria-label="Другой ник"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="7" fill="#fffdf4"/><g fill="#1b1436"><circle cx="9" cy="9" r="2.6"/><circle cx="21" cy="9" r="2.6"/><circle cx="15" cy="15" r="2.6"/><circle cx="9" cy="21" r="2.6"/><circle cx="21" cy="21" r="2.6"/></g></svg></button></div><button class="ok">В таблицу</button><div class="err" role="alert"></div></form>
     <button class="alt" id="toLb">Таблица лидеров</button></div></div>
+  <div class="veil" id="win" hidden><div class="sheet" role="dialog" aria-labelledby="wT"><h2 id="wT">Ты победил на прошлой неделе!</h2><p id="wP"></p>
+    <form id="wF"><input id="wI" maxlength="14" autocomplete="off" aria-label="Твой призовой ник" placeholder="До 14 букв"><button class="ok">Отправить на проверку</button><div class="err" role="alert"></div></form>
+    <button class="alt" id="wX">Позже</button></div></div>
   <div class="veil" id="lb" hidden><div class="sheet" role="dialog" aria-labelledby="lT"><h2 id="lT">Таблица лидеров</h2>
-    <div class="tabs"><button id="tD">Сегодня</button><button id="tA">Всё время</button></div>
+    <div class="tabs"><button id="tD">Сегодня</button><button id="tW">Неделя</button><button id="tA">Всё время</button></div>
+    <p id="lN"></p><button class="alt" id="prize" hidden>Вписать призовой ник</button>
     <ol id="rows"></ol>
     <form id="f2"><div class="lab"></div><button type="button" class="swap">Сменить ник</button><div class="dice"><output aria-live="polite"></output><button type="button" aria-label="Другой ник"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="7" fill="#fffdf4"/><g fill="#1b1436"><circle cx="9" cy="9" r="2.6"/><circle cx="21" cy="9" r="2.6"/><circle cx="15" cy="15" r="2.6"/><circle cx="9" cy="21" r="2.6"/><circle cx="21" cy="21" r="2.6"/></g></svg></button></div><button class="ok">В таблицу</button><div class="err" role="alert"></div></form>
     <button class="go" id="lGo">Играть</button></div></div>
@@ -100,19 +106,31 @@ const BOTS=[['Кошка',30],['Голубь',60],['Сосед сверху',95]
 const LOOK={a:'а',b:'в',c:'с',e:'е',h:'н',k:'к',m:'м',o:'о',p:'р',t:'т',x:'х',y:'у','ё':'е',0:'о',3:'з'};
 const clean=s=>s.normalize('NFKC').replace(/[\p{C}<>]/gu,'').replace(/\s+/g,' ').trim();
 const keyOf=s=>[...clean(s).toLowerCase().replace(/[\s._-]/g,'')].map(c=>LOOK[c]??c).join(''); // «Аня», «аня» и «AHЯ» считаются одним именем
-let nick=load('nick',''),pid=load('pid',null),cloud=load('cloud',null),tab='all',rivals=[],off=false;
+let nick=load('nick',''),pid=load('pid',null),cloud=load('cloud',null),tab='week',rivals=[],off=false;
 if(!pid){pid=[...crypto.getRandomValues(new Uint8Array(20))].map(v=>v.toString(16).padStart(2,'0')).join('');save('pid',pid)}
 const dayBest=()=>{const d=load('day',{});return d.d===day()?d.v:0};
+const weekOf=d=>Math.floor((d+3)/7),week=()=>weekOf(day());
+const weekBest=()=>{const q=load('wk',null);if(q&&q.w===week())return q.v;const d=load('day',{});return d.d&&weekOf(d.d)===week()?d.v:0};
+let you=load('you',null);
 function table(k){
-  const live=(cloud?.[k]??[]).filter(e=>!nick||keyOf(e.n)!==keyOf(nick)),v=k==='today'?dayBest():best;
-  const a=live.map(e=>({n:e.n,s:e.s}));if((cloud?.total??0)<10)a.push(...BOTS.map(([n,s])=>({n,s,bot:true})));
+  const live=(cloud?.[k]??[]).filter(e=>!nick||keyOf(e.n)!==keyOf(nick)),v=k==='today'?dayBest():k==='week'?weekBest():best;
+  const a=live.map(e=>({n:e.n,s:e.s}));if(k!=='week'&&(cloud?.total??0)<10)a.push(...BOTS.map(([n,s])=>({n,s,bot:true})));
   if(nick&&v)a.push({n:nick,s:v,me:true});
   return a.sort((x,y)=>y.s-x.s||(x.me?-1:1));
 }
 const busyName=n=>{const k=keyOf(n);return BOTS.some(b=>keyOf(b[0])===k)||k===keyOf('Ты')||(keyOf(nick)!==k&&(cloud?.all??[]).concat(cloud?.today??[]).some(e=>keyOf(e.n)===k))};
 async function call(body){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
-  try{const q=await fetch(API,{method:body?'POST':'GET',body:body&&JSON.stringify(body),signal:c.signal}),j=await q.json();if(q.ok){cloud=j;save('cloud',j);off=false;if(maxY<9)rivals=table('all').filter(e=>!e.me).reverse();hud()}return q.status}catch{off=true;return 0}finally{clearTimeout(t)}}
-const push=n=>API?call({id:pid,name:n,best,today:dayBest()}):Promise.resolve(200);
+  try{const q=await fetch(API,{method:body?'POST':'GET',body:body&&JSON.stringify(body),signal:c.signal}),j=await q.json();if(q.ok){cloud=j;save('cloud',j);off=false;if('you'in j){you=j.you;save('you',you);save('asked',week());if(you?.name&&you.name!==nick){nick=you.name;save('nick',nick);say('Твой ник одобрен: '+nick)}}if(maxY<9)rivals=table('all').filter(e=>!e.me).reverse();hud()}return q.status}catch{off=true;return 0}finally{clearTimeout(t)}}
+/* если с прошлой отправки ничего не улучшилось, просто читаем таблицу: так GitHub не упрётся в лимит */
+const sign=n=>[n,best,day(),dayBest(),weekBest()].join('|');
+const push=async n=>{if(!API)return 200;const g=sign(n);if(load('sent','')===g){await call();return 200}const q=await call({id:pid,name:n,best,today:dayBest(),week:weekBest()});if(q===200)save('sent',g);return q};
+/* раз в неделю узнаём, не победил ли игрок; если победил, спрашиваем чаще, пока ник не одобрен */
+async function hello(){if(!API)return;await call();if(cloud?.v>=3&&nick&&(load('asked',0)!==week()||you&&you.state!=='ok'))await call({id:pid,ask:1});if(!$('lb').hidden)rows();if(you?.state==='none'&&state!=='dead'&&maxY<9&&!runs)winner()}
+function winner(){const w=you?.state==='wait';$('win').hidden=false;$('wI').value=you?.wish??'';$('wP').textContent=w?`Ник «${you.wish}» на проверке. Пока его не одобрили, можно изменить.`:'Приз: свой ник вместо кубика. Напиши любой, без мата и политики. Он появится в таблице после проверки.';$('wF').querySelector('.err').textContent=''}
+$('wX').onclick=()=>$('win').hidden=true;$('prize').onclick=()=>winner();
+$('wF').onsubmit=async e=>{e.preventDefault();const n=clean($('wI').value),er=$('wF').querySelector('.err'),b=$('wF').querySelector('.ok');er.textContent='';
+  if([...n].length<2){er.textContent='Нужно хотя бы 2 буквы';return}b.disabled=true;const q=await call({id:pid,wish:n});b.disabled=false;
+  if(q!==200){er.textContent=q===409?'Такой ник уже занят':'Не получилось отправить. Попробуй ещё раз';return}$('wI').blur();$('win').hidden=true;$('prize').hidden=you?.state==='ok';say('Отправлено на проверку')};
 /* ===== ник с кубика: своих слов вписать нельзя, поэтому нет ни мата, ни лозунгов ===== */
 const ADJ='Сонный Дерзкий Хитрый Шустрый Весёлый Ленивый Бодрый Важный Храбрый Упрямый Летучий Прыгучий Космический Ночной Лунный Звёздный Морозный Дождливый Солнечный Пушистый Колючий Полосатый Пятнистый Карманный Секретный Загадочный Задумчивый Голодный Довольный Счастливый Удивлённый Рассеянный Мечтательный Скромный Вежливый Болтливый Молчаливый Танцующий Поющий Бешеный Реактивный Турбо Электрический Магнитный Пиксельный Ретро Супер Мега Быстрый Ловкий Цепкий Смелый Дикий Домашний Дачный Зимний Летний Новогодний Праздничный Сладкий Хрустящий Воздушный Плюшевый Резиновый Бумажный Стеклянный Бронзовый Серебряный Золотой Невидимый'.split(' ');
 const NOUN='Енот Пельмень Батон Кактус Пингвин Хомяк Бобёр Ёжик Чайник Тостер Пончик Кекс Зефир Пирожок Сырник Блинчик Краб Жираф Тюлень Суслик Лемур Ленивец Хорёк Лис Волк Тигр Дракон Робот Пират Самурай Ковбой Космонавт Турист Гном Носок Зонтик Тапок Чемодан Утюг Пылесос Кефир Компот Бублик Сухарик Орех Арбуз Кабачок Помидор Гусь Филин Попугай Кузнечик Жук Шмель Мамонт Динозавр Крокодил Карась Бегемот Верблюд Кролик Щенок Магнит Фонарик Самокат Крендель Пряник Ананас Лимон'.split(' ');
@@ -133,13 +151,16 @@ for(const f of forms){
 }
 function place_(k='all'){return table(k).findIndex(e=>e.me)+1}
 function rows(){
-  $('tD').setAttribute('aria-pressed',tab==='today');$('tA').setAttribute('aria-pressed',tab==='all');
+  const wk=!!cloud?.week;$('tW').hidden=!wk;if(!wk&&tab==='week')tab='all';$('tW').setAttribute('aria-pressed',tab==='week');$('tD').setAttribute('aria-pressed',tab==='today');
+  $('prize').hidden=!you||you.state==='ok';$('prize').textContent=you?.state==='wait'?'Ник на проверке':'Вписать призовой ник';
+  const left=6-(day()+3)%7;$('lN').textContent=tab!=='week'?'':(left?`До финала ${left} ${left===1?'день':left<5?'дня':'дней'}`:'Сегодня финал!')+'. Первое место получит свой ник'+(cloud.champ?`. Чемпион прошлой недели: ${cloud.champ.n}`:'')+(table('week').length?'':'. Пока никого, стань первым!');
+  $('tA').setAttribute('aria-pressed',tab==='all');
   $('rows').replaceChildren(...table(tab).slice(0,100).map((e,i)=>{const li=document.createElement('li'),b=document.createElement('b'),t=document.createElement('span'),q=document.createElement('strong');
     if(e.me)li.className='me';b.textContent=i+1;t.textContent=e.n;if(e.bot||e.me){const m=document.createElement('small');m.textContent=e.me?' это ты':' от игры';t.append(m)}q.textContent=e.s+' м';li.append(b,t,q);return li}));
   $('rows').querySelector('.me')?.scrollIntoView({block:'center'});
 }
 function board(){$('lb').hidden=false;$('f2').hidden=!nick&&!best;$('f2').querySelector('.lab').textContent=nick?'':'Твой ник в таблице';pickUI($('f2'),!nick);$('f2').querySelector('.err').textContent=off?'Нет связи, показываю сохранённое':'';rows();if(API)call().then(()=>$('lb').hidden||rows())}
-$('tD').onclick=()=>{tab='today';rows()};$('tA').onclick=()=>{tab='all';rows()};
+$('tD').onclick=()=>{tab='today';rows()};$('tW').onclick=()=>{tab='week';rows()};$('tA').onclick=()=>{tab='all';rows()};
 $('toLb').onclick=()=>{$('end').hidden=true;board()};
 $('lGo').onclick=()=>{$('lb').hidden=true;start()};
 
@@ -170,7 +191,7 @@ function start(){
 }
 const metres=y=>Math.max(0,Math.round((y-8)/PX));
 function jump(){
-  if(state!=='play'||!on)return;const a=AMP*Math.sin(ph),o=launch(on,a);
+  if(state!=='play'||!on||!$('win').hidden)return;const a=AMP*Math.sin(ph),o=launch(on,a);
   me.vx=o.vx;me.vy=o.vy;last=on;lastT=0;on=null;peak=me.y;squash=.3;runs++;sfx(0);puff(me.x,me.y,5,'#fff');
 }
 function grab(h){
@@ -198,10 +219,10 @@ function rain(dt){
 }
 let clash=false;
 function nameForm(m,old){const f=$('f1');f.hidden=!nick&&!best;f.querySelector('.err').textContent=clash?'Твой прежний ник занят, возьми новый':'';
-  f.querySelector('.lab').textContent=nick?`${m>old?'Рекорд записан':'Ты в таблице'}: ${nick}, ${place_()} место`:'Твой ник в таблице';pickUI(f,!nick)}
+  f.querySelector('.lab').textContent=nick?`${nick}: ${cloud?.week&&weekBest()?place_('week')+' место на этой неделе':place_()+' место'}`:'Твой ник в таблице';pickUI(f,!nick)}
 function die(){
   state='dead';wait=.55;puff(me.x,water+6,22,'#bfe6ff');sfx(8);navigator.vibrate?.([40,40,60]);
-  const m=metres(maxY),old=best;if(m>best){best=m;save('best',best)}if(m>dayBest())save('day',{d:day(),v:m});if(API&&!(nick&&m))call();if(nick&&m)push(nick).then(q=>{if(q===409){nick='';save('nick','');clash=true;if(!$('end').hidden)nameForm(m,old)}else if(!$('end').hidden)nameForm(m,old)});music(null)
+  const m=metres(maxY),old=best;if(m>best){best=m;save('best',best)}{const w=Math.max(m,weekBest());if(m>dayBest())save('day',{d:day(),v:m});if(w)save('wk',{w:week(),v:w})}if(API&&!(nick&&m))call();if(nick&&m)push(nick).then(q=>{if(q===409){nick='';save('nick','');clash=true;if(!$('end').hidden)nameForm(m,old)}else if(!$('end').hidden)nameForm(m,old)});music(null)
   setTimeout(()=>{if(state!=='dead')return;$('eT').textContent=m>old&&old?'Новый рекорд!':'Унесло водой';$('eM').textContent=m+' м';
     $('eP').textContent=m>old?(old?`Выше прошлого на ${m-old} м`:'Это твой первый рекорд'):m===old?'Ровно твой рекорд':`До рекорда не хватило ${old-m} м`;nameForm(m,old);$('end').hidden=false},600);
 }
@@ -371,7 +392,7 @@ function hero(Y){
 }
 let lt=0,acc=0,run=true;
 function loop(t){acc+=Math.min(.05,(t-lt)/1000||0);lt=t;while(acc>=1/90){step(1/90);acc-=1/90}draw();if(run)requestAnimationFrame(loop)}
-drawMute();drawMus();start();if(API)call();requestAnimationFrame(loop);
+drawMute();drawMus();start();hello();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
