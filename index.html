@@ -37,17 +37,19 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .sheet p{margin:0 0 14px}
 .go{width:100%;min-height:58px;font-size:20px;background:var(--sun)}
 .alt{width:100%;margin-top:8px;background:#e6e2f3}
-form{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:14px;text-align:left}
-form label{grid-column:1/-1;font-weight:700}
-form input{font:700 16px Rubik,system-ui,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:14px;min-height:48px;padding:6px 12px;width:100%;user-select:text;-webkit-user-select:text;touch-action:auto}
-form input:focus-visible{outline:3px solid var(--sun)}
-form button{background:var(--ink);color:#fff;padding:0 14px}form button:disabled{opacity:.5}
-form .err{grid-column:1/-1;color:#c81e12;font-weight:700;font-size:15px;min-height:0}
+form{margin-top:14px}form .lab{font-weight:700;margin-bottom:6px}
+.dice{display:grid;grid-template-columns:1fr 56px;gap:8px;margin-bottom:8px}
+.dice output{background:#fff;border:2px solid var(--ink);border-radius:14px;min-height:56px;display:grid;place-items:center;padding:4px 10px;font-weight:700;font-size:18px;line-height:1.15;color:var(--ink)}
+.dice button{background:var(--red);min-height:56px;padding:0;display:grid;place-items:center}.dice button:active svg{transform:rotate(90deg)}
+.dice svg{transition:transform .2s}
+form .ok{width:100%;background:var(--ink);color:#fff}form button:disabled{opacity:.5}
+form .swap{width:100%;background:#e6e2f3}
+form .err{color:#c81e12;font-weight:700;font-size:15px;margin-top:6px}form .err:empty{display:none}
 #lb{grid-template-rows:minmax(0,1fr)}#lb .sheet{align-self:center;display:flex;flex-direction:column;max-height:100%}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 10px}.tabs button{background:#e6e2f3}.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
 #rows{list-style:none;margin:0;padding:0;display:grid;gap:4px;align-content:start;overflow-y:auto;flex:1;min-height:110px;overscroll-behavior:contain;touch-action:pan-y;text-align:left}
 #rows li{display:grid;grid-template-columns:32px 1fr auto;gap:8px;align-items:center;min-height:38px;padding:3px 12px 3px 6px;border-radius:11px;background:#f1eefa;font-weight:700}
-#rows li.me{background:var(--sun)}#rows b{text-align:center}#rows span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rows li.me{background:var(--sun)}#rows b{text-align:center}#rows span{line-height:1.2;overflow-wrap:anywhere}
 #rows small{font-weight:500;font-size:13px}#lb .go{margin-top:10px}
 .btns{display:flex;gap:8px;pointer-events:auto}.btns button{width:46px;display:grid;place-items:center;padding:0}
 #hud .btns{background:none;padding:0}
@@ -62,12 +64,12 @@ form .err{grid-column:1/-1;color:#c81e12;font-weight:700;font-size:15px;min-heig
   <div id="say" role="status"><span></span></div>
   <div class="veil" id="end" hidden><div class="sheet" role="dialog" aria-labelledby="eT"><h2 id="eT"></h2><div id="eM"></div><p id="eP"></p>
     <button class="go" id="go">Ещё раз</button>
-    <form id="f1"><label for="n1" id="f1L">Добавить себя в таблицу</label><input id="n1" maxlength="14" autocomplete="off" placeholder="Твоё имя"><button>Добавить</button><div class="err" role="alert"></div></form>
+    <form id="f1"><div class="lab"></div><button type="button" class="swap">Сменить ник</button><div class="dice"><output aria-live="polite"></output><button type="button" aria-label="Другой ник"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="7" fill="#fffdf4"/><g fill="#1b1436"><circle cx="9" cy="9" r="2.6"/><circle cx="21" cy="9" r="2.6"/><circle cx="15" cy="15" r="2.6"/><circle cx="9" cy="21" r="2.6"/><circle cx="21" cy="21" r="2.6"/></g></svg></button></div><button class="ok">В таблицу</button><div class="err" role="alert"></div></form>
     <button class="alt" id="toLb">Таблица лидеров</button></div></div>
   <div class="veil" id="lb" hidden><div class="sheet" role="dialog" aria-labelledby="lT"><h2 id="lT">Таблица лидеров</h2>
     <div class="tabs"><button id="tD">Сегодня</button><button id="tA">Всё время</button></div>
     <ol id="rows"></ol>
-    <form id="f2"><input id="n2" maxlength="14" autocomplete="off" aria-label="Сменить имя" placeholder="Твоё имя"><button>Сменить</button><div class="err" role="alert"></div></form>
+    <form id="f2"><div class="lab"></div><button type="button" class="swap">Сменить ник</button><div class="dice"><output aria-live="polite"></output><button type="button" aria-label="Другой ник"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="7" fill="#fffdf4"/><g fill="#1b1436"><circle cx="9" cy="9" r="2.6"/><circle cx="21" cy="9" r="2.6"/><circle cx="15" cy="15" r="2.6"/><circle cx="9" cy="21" r="2.6"/><circle cx="21" cy="21" r="2.6"/></g></svg></button></div><button class="ok">В таблицу</button><div class="err" role="alert"></div></form>
     <button class="go" id="lGo">Играть</button></div></div>
 </div>
 <script>
@@ -111,15 +113,24 @@ const busyName=n=>{const k=keyOf(n);return BOTS.some(b=>keyOf(b[0])===k)||k===ke
 async function call(body){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
   try{const q=await fetch(API,{method:body?'POST':'GET',body:body&&JSON.stringify(body),signal:c.signal}),j=await q.json();if(q.ok){cloud=j;save('cloud',j);off=false;if(maxY<9)rivals=table('all').filter(e=>!e.me).reverse();hud()}return q.status}catch{off=true;return 0}finally{clearTimeout(t)}}
 const push=n=>API?call({id:pid,name:n,best,today:dayBest()}):Promise.resolve(200);
-for(const[f,i]of[['f1','n1'],['f2','n2']])$(f).onsubmit=async e=>{
-  e.preventDefault();const n=clean($(i).value),er=$(f).querySelector('.err'),b=$(f).querySelector('button');er.textContent='';
-  if([...n].length<2||keyOf(n).length<2){er.textContent='Нужно хотя бы 2 буквы';return}
-  if(busyName(n)){er.textContent='Это имя уже занято, придумай другое';return}
-  b.disabled=true;const q=await push(n);b.disabled=false;
-  if(q===409){er.textContent='Это имя уже занято, придумай другое';return}
-  if(q!==200){er.textContent='Не получилось сохранить. Попробуй ещё раз';return}
-  clash=false;nick=n;save('nick',n);$(i).blur();$('end').hidden=true;board();
-};
+/* ===== ник с кубика: своих слов вписать нельзя, поэтому нет ни мата, ни лозунгов ===== */
+const ADJ='Сонный Дерзкий Хитрый Шустрый Весёлый Ленивый Бодрый Важный Храбрый Упрямый Летучий Прыгучий Космический Ночной Лунный Звёздный Морозный Дождливый Солнечный Пушистый Колючий Полосатый Пятнистый Карманный Секретный Загадочный Задумчивый Голодный Довольный Счастливый Удивлённый Рассеянный Мечтательный Скромный Вежливый Болтливый Молчаливый Танцующий Поющий Бешеный Реактивный Турбо Электрический Магнитный Пиксельный Ретро Супер Мега Быстрый Ловкий Цепкий Смелый Дикий Домашний Дачный Зимний Летний Новогодний Праздничный Сладкий Хрустящий Воздушный Плюшевый Резиновый Бумажный Стеклянный Бронзовый Серебряный Золотой Невидимый'.split(' ');
+const NOUN='Енот Пельмень Батон Кактус Пингвин Хомяк Бобёр Ёжик Чайник Тостер Пончик Кекс Зефир Пирожок Сырник Блинчик Краб Жираф Тюлень Суслик Лемур Ленивец Хорёк Лис Волк Тигр Дракон Робот Пират Самурай Ковбой Космонавт Турист Гном Носок Зонтик Тапок Чемодан Утюг Пылесос Кефир Компот Бублик Сухарик Орех Арбуз Кабачок Помидор Гусь Филин Попугай Кузнечик Жук Шмель Мамонт Динозавр Крокодил Карась Бегемот Верблюд Кролик Щенок Магнит Фонарик Самокат Крендель Пряник Ананас Лимон'.split(' ');
+let cand='',rolling=0;
+const oneOf=a=>a[Math.random()*a.length|0],maxName=()=>!API||cloud?.v>=2?20:14; // старый скрипт принимает только 14 букв
+function dice(){let n;for(let i=0;i<300;i++){n=oneOf(ADJ)+' '+oneOf(NOUN);if(n.length<=maxName()-(i>150?3:0)){if(i>150)n+=' '+(2+Math.random()*97|0);if(!busyName(n))break}}return n}
+const forms=['f1','f2'].map($),show=t=>forms.forEach(f=>f.querySelector('output').textContent=t);
+function roll(){cand=dice();clearInterval(rolling);if(calm){show(cand);return}let k=0;rolling=setInterval(()=>{if(++k>6){clearInterval(rolling);show(cand);sfx(3,1.2,.5)}else{show(dice());sfx(1,1+k*.06,.35)}},65)}
+function pickUI(f,open){f.querySelector('.swap').hidden=open||!!nick&&!ADJ.includes(nick.split(' ')[0]); // старое имя, вписанное вручную, случайно не потерять
+  f.querySelector('.dice').hidden=f.querySelector('.ok').hidden=!open;f.querySelector('.ok').textContent=nick?'Взять этот ник':'В таблицу';if(open&&!cand){cand=dice();show(cand)}}
+for(const f of forms){
+  const er=f.querySelector('.err');f.querySelector('.swap').onclick=()=>{pickUI(f,true);roll()};f.querySelector('.dice button').onclick=()=>{er.textContent='';roll()};
+  f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('.ok');if(!cand||b.disabled)return;clearInterval(rolling);show(cand);er.textContent='';b.disabled=true;
+    let n=cand,q=0;for(let i=0;i<5;i++){q=busyName(n)?409:await push(n);if(q!==409)break;n=(cand+' '+(2+Math.random()*97|0)).slice(0,27)} // такой ник уже взяли: добавляем число
+    if(q===400&&API){await call();cand=dice();show(cand)}
+    b.disabled=false;if(q!==200){er.textContent='Не получилось сохранить. Попробуй ещё раз';return}
+    clash=false;nick=n;cand='';save('nick',n);$('end').hidden=true;board()}
+}
 function place_(k='all'){return table(k).findIndex(e=>e.me)+1}
 function rows(){
   $('tD').setAttribute('aria-pressed',tab==='today');$('tA').setAttribute('aria-pressed',tab==='all');
@@ -127,7 +138,7 @@ function rows(){
     if(e.me)li.className='me';b.textContent=i+1;t.textContent=e.n;if(e.bot||e.me){const m=document.createElement('small');m.textContent=e.me?' это ты':' от игры';t.append(m)}q.textContent=e.s+' м';li.append(b,t,q);return li}));
   $('rows').querySelector('.me')?.scrollIntoView({block:'center'});
 }
-function board(){$('lb').hidden=false;$('f2').hidden=!nick;$('n2').value=nick;$('f2').querySelector('.err').textContent=off?'Нет связи, показываю сохранённое':'';rows();if(API)call().then(()=>$('lb').hidden||rows())}
+function board(){$('lb').hidden=false;$('f2').hidden=!nick&&!best;$('f2').querySelector('.lab').textContent=nick?'':'Твой ник в таблице';pickUI($('f2'),!nick);$('f2').querySelector('.err').textContent=off?'Нет связи, показываю сохранённое':'';rows();if(API)call().then(()=>$('lb').hidden||rows())}
 $('tD').onclick=()=>{tab='today';rows()};$('tA').onclick=()=>{tab='all';rows()};
 $('toLb').onclick=()=>{$('end').hidden=true;board()};
 $('lGo').onclick=()=>{$('lb').hidden=true;start()};
@@ -186,7 +197,8 @@ function rain(dt){
   if(pot.y<water-10||pot.y<cam-VH*.4-40){if(pot.y<water)puff(pot.x,water+4,8,'#bfe6ff');pot=null;potT=potGap(maxY)*(.8+potR()*.4)}
 }
 let clash=false;
-function nameForm(m,old){$('f1').querySelector('.err').textContent=clash?'Это имя уже занял другой игрок, впиши новое':'';$('f1').hidden=!nick&&!best;$('n1').value=nick;$('f1L').textContent=nick?`${m>old?'Рекорд записан':'Ты в таблице'}: ${nick}, ${place_()} место`:'Добавить себя в таблицу';$('f1').querySelector('button').textContent=nick?'Сменить имя':'Добавить';}
+function nameForm(m,old){const f=$('f1');f.hidden=!nick&&!best;f.querySelector('.err').textContent=clash?'Твой прежний ник занят, возьми новый':'';
+  f.querySelector('.lab').textContent=nick?`${m>old?'Рекорд записан':'Ты в таблице'}: ${nick}, ${place_()} место`:'Твой ник в таблице';pickUI(f,!nick)}
 function die(){
   state='dead';wait=.55;puff(me.x,water+6,22,'#bfe6ff');sfx(8);navigator.vibrate?.([40,40,60]);
   const m=metres(maxY),old=best;if(m>best){best=m;save('best',best)}if(m>dayBest())save('day',{d:day(),v:m});if(API&&!(nick&&m))call();if(nick&&m)push(nick).then(q=>{if(q===409){nick='';save('nick','');clash=true;if(!$('end').hidden)nameForm(m,old)}else if(!$('end').hidden)nameForm(m,old)});music(null)
