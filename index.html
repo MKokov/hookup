@@ -92,7 +92,7 @@ let best=load('best',0),mute=load('mute',false),runs=0;
 
 /* ===== таблица лидеров =====
    API: адрес посредника (server/worker.js), который хранит рекорды в репозитории. Пусто = таблица только на этом устройстве. */
-const API='';
+const API='https://hookup.kokovmusa.workers.dev/';
 const BOTS=[['Кошка',30],['Голубь',60],['Сосед сверху',95],['Дрон',140],['Воздушный шар',200],['Облако',270],['Самолёт',360],['Метеозонд',470],['Спутник',620],['Луна',900]];
 const LOOK={a:'а',b:'в',c:'с',e:'е',h:'н',k:'к',m:'м',o:'о',p:'р',t:'т',x:'х',y:'у','ё':'е',0:'о',3:'з'};
 const clean=s=>s.normalize('NFKC').replace(/[\p{C}<>]/gu,'').replace(/\s+/g,' ').trim();
@@ -184,11 +184,12 @@ function rain(dt){
   }
   if(pot.y<water-10||pot.y<cam-VH*.4-40){if(pot.y<water)puff(pot.x,water+4,8,'#bfe6ff');pot=null;potT=potGap(maxY)*(.8+potR()*.4)}
 }
+function nameForm(m,old){$('f1').hidden=!nick&&!best;$('n1').value=nick;$('f1L').textContent=nick?`${m>old?'Рекорд записан':'Ты в таблице'}: ${nick}, ${place_()} место`:'Добавить себя в таблицу';$('f1').querySelector('button').textContent=nick?'Сменить имя':'Добавить';}
 function die(){
   state='dead';wait=.55;puff(me.x,water+6,22,'#bfe6ff');sfx(8);navigator.vibrate?.([40,40,60]);
-  const m=metres(maxY),old=best;if(m>best){best=m;save('best',best)}if(m>dayBest())save('day',{d:day(),v:m});if(nick&&m)push(nick);music(null)
+  const m=metres(maxY),old=best;if(m>best){best=m;save('best',best)}if(m>dayBest())save('day',{d:day(),v:m});if(nick&&m)push(nick).then(q=>{if(q===409){nick='';save('nick','');if(!$('end').hidden)nameForm(m,old);$('f1').querySelector('.err').textContent='Это имя уже занял другой игрок, впиши новое'}else if(!$('end').hidden)nameForm(m,old)});music(null)
   setTimeout(()=>{if(state!=='dead')return;$('eT').textContent=m>old&&old?'Новый рекорд!':'Унесло водой';$('eM').textContent=m+' м';
-    $('eP').textContent=m>old?(old?`Выше прошлого на ${m-old} м`:'Это твой первый рекорд'):m===old?'Ровно твой рекорд':`До рекорда не хватило ${old-m} м`;$('f1').hidden=!nick&&!best;$('n1').value=nick;$('f1L').textContent=nick?`${m>old?'Рекорд записан':'Ты в таблице'}: ${nick}, ${place_()} место`:'Добавить себя в таблицу';$('f1').querySelector('button').textContent=nick?'Сменить имя':'Добавить';$('f1').querySelector('.err').textContent='';$('end').hidden=false},600);
+    $('eP').textContent=m>old?(old?`Выше прошлого на ${m-old} м`:'Это твой первый рекорд'):m===old?'Ровно твой рекорд':`До рекорда не хватило ${old-m} м`;nameForm(m,old);$('f1').querySelector('.err').textContent='';$('end').hidden=false},600);
 }
 function step(dt){
   time+=dt;squash*=1-Math.min(1,dt*9);wait=Math.max(0,wait-dt);
